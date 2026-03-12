@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamFinder — Every Stream, One Place</title>
+<meta name="description" content="Discover movies and TV shows across every streaming platform. Real-time trending, critic ratings, and personalized recommendations.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Zodiak:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07070d;--surface:#0c0c18;--border:rgba(255,255,255,.06);--text:#fff;--muted:#666;--dim:#444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#1a1a2e;border-radius:3px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+/* Header */
+header{position:sticky;top:0;z-index:50;background:rgba(7,7,13,.94);backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--border)}
+.hdr{max-width:1300px;margin:0 auto;padding:12px 20px}
+.logo{font-family:'Zodiak',serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#E8A87C,#7B68EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Search */
+.sbox{flex:1;min-width:200px;position:relative}
+.sbox input{width:100%;padding:11px 110px 11px 40px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:#fff;font-size:14px;font-family:inherit;outline:none;transition:border .2s,box-shadow .2s}
+.sbox input:focus{border-color:rgba(123,104,238,.4);box-shadow:0 0 20px rgba(123,104,238,.08)}
+.sbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:linear-gradient(135deg,#7B68EE,#CF6679);border:none;color:#fff;padding:7px 14px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:700;font-family:inherit;transition:all .2s}
+.sbtn:hover{filter:brightness(1.15)}
+.spinner{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;border:2px solid #7B68EE;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+
+/* Chips */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.chips::-webkit-scrollbar{height:3px}
+.chip{padding:5px 13px;border-radius:18px;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s;user-select:none;flex-shrink:0;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#555}
+.chip:hover{transform:translateY(-1px);filter:brightness(1.2)}
+.chip.on{font-weight:600}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;background:rgba(255,255,255,.03);border-radius:10px;padding:3px;margin-bottom:14px;overflow-x:auto}
+.tab{padding:7px 16px;border-radius:8px;font-size:12px;font-weight:500;color:#555;cursor:pointer;transition:all .15s;white-space:nowrap;border:none;background:none;font-family:inherit}
+.tab:hover{color:#999}
+.tab.on{background:rgba(255,255,255,.08);color:#ddd;font-weight:600}
+
+/* Grid */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}}
+.card{border-radius:12px;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04);cursor:pointer;transition:all .25s ease;animation:slideUp .35s ease both}
+.card:hover{transform:scale(1.04) translateY(-5px);z-index:5;border-color:rgba(255,255,255,.1)}
+.card .poster{aspect-ratio:2/3;position:relative;overflow:hidden;background:#0a0a14}
+.card .poster img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.card:hover .poster img{transform:scale(1.05)}
+.card .info{padding:10px 12px}
+.card .info h3{font-size:13px;font-weight:600;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .info p{font-size:10px;color:#555;margin-top:3px}
+.badge{position:absolute;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.75);font-size:9px;font-weight:700}
+
+/* Shimmer */
+.shim{background:linear-gradient(90deg,#ffffff05 25%,#ffffff0f 50%,#ffffff05 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px}
+
+/* Modal */
+.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);backdrop-filter:blur(14px);animation:fadeIn .2s}
+.modal{background:linear-gradient(160deg,#0f1028,#0b0d1a);border-radius:18px;max-width:680px;width:94%;max-height:90vh;overflow-y:auto;border:1px solid rgba(255,255,255,.07);box-shadow:0 24px 80px rgba(0,0,0,.6);animation:slideUp .3s cubic-bezier(.34,1.56,.64,1)}
+.modal-close{position:absolute;top:12px;right:12px;width:34px;height:34px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:50%;color:#fff;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:5}
+
+/* Setup */
+.setup{max-width:500px;margin:80px auto;padding:40px;text-align:center;animation:fadeIn .5s}
+.setup h1{font-family:'Zodiak',serif;font-size:36px;margin-bottom:8px}
+.setup p{color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.6}
+.setup input{width:100%;padding:14px 18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;color:#fff;font-size:15px;font-family:inherit;outline:none;margin-bottom:14px}
+.setup input:focus{border-color:#7B68EE}
+.setup button{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#7B68EE,#CF6679);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.setup a{color:#7B68EE;text-decoration:none}
+
+/* History sidebar */
+.history-bar{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px}
+.history-bar h4{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
+.history-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.history-item{flex-shrink:0;width:60px;cursor:pointer;transition:all .2s}
+.history-item:hover{transform:scale(1.08)}
+.history-item img{width:60px;height:90px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.06)}
+.history-item p{font-size:8px;color:#555;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+
+/* Load more */
+.more{display:block;margin:30px auto;padding:12px 32px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:#888;font-size:13px;cursor:pointer;font-family:inherit;transition:all .2s}
+.more:hover{background:rgba(255,255,255,.08);color:#aaa}
+
+.provider-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.prov{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.prov img{width:22px;height:22px;border-radius:4px}
+.prov span{font-size:12px;color:#bbb;font-weight:500}
+.gtag{font-size:11px;padding:4px 12px;border-radius:16px;display:inline-block;margin:0 4px 4px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════════════
+// STREAMFINDER — Production / Netlify-Ready
+// ═══════════════════════════════════════════════
+
+var TMDB = 'https://api.themoviedb.org/3';
+var IMG = 'https://image.tmdb.org/t/p';
+
+var GENRES = [
+  {id:28,slug:'action',label:'Action',icon:'💥',c:'#CF6679'},
+  {id:16,slug:'animation',label:'Animation',icon:'✨',c:'#F1C40F'},
+  {id:35,slug:'comedy',label:'Comedy',icon:'😂',c:'#FF9F43'},
+  {id:99,slug:'documentary',label:'Docs',icon:'📽️',c:'#D5A6BD'},
+  {id:18,slug:'drama',label:'Drama',icon:'🎭',c:'#E8A87C'},
+  {id:14,slug:'fantasy',label:'Fantasy',icon:'🧙',c:'#55E6C1'},
+  {id:27,slug:'horror',label:'Horror',icon:'👻',c:'#2ECC71'},
+  {id:10749,slug:'romance',label:'Romance',icon:'💕',c:'#FF6F91'},
+  {id:878,slug:'scifi',label:'Sci-Fi',icon:'🚀',c:'#7B68EE'},
+  {id:53,slug:'thriller',label:'Thriller',icon:'🔪',c:'#E74C3C'},
+  {id:80,slug:'crime',label:'Crime',icon:'🔍',c:'#A29BFE'},
+  {id:10751,slug:'family',label:'Family',icon:'👨‍👩‍👧',c:'#48DBFB'},
+  {id:12,slug:'adventure',label:'Adventure',icon:'🗺️',c:'#FFA502'},
+  {id:9648,slug:'mystery',label:'Mystery',icon:'🕵️',c:'#778CA3'},
+  {id:36,slug:'history',label:'History',icon:'📜',c:'#786FA6'},
+  {id:10402,slug:'music',label:'Music',icon:'🎵',c:'#C56CF0'},
+];
+
+var MOODS = [
+  {id:'date',label:'Date Night',icon:'🕯️',c:'#FF6B6B',g:[10749,35,18]},
+  {id:'partner',label:'With Partner',icon:'🛋️',c:'#48DBFB',g:[35,53,28]},
+  {id:'learn',label:'Learn Something',icon:'🧠',c:'#1DD1A1',g:[99,36,18]},
+  {id:'nostalgia',label:'Nostalgic',icon:'📼',c:'#FECA57',g:[35,10751,16]},
+  {id:'suspense',label:'Suspense',icon:'⚡',c:'#FF6348',g:[28,53,80]},
+  {id:'chill',label:'Chill',icon:'🌙',c:'#A29BFE',g:[35,16,10402]},
+  {id:'family',label:'Family Night',icon:'👨‍👩‍👧‍👦',c:'#55E6C1',g:[16,10751,12]},
+  {id:'solo',label:'Solo Binge',icon:'🍿',c:'#FDA7DF',g:[878,53,9648]},
+  {id:'cry',label:'Need a Cry',icon:'😭',c:'#74B9FF',g:[18,10749]},
+  {id:'laugh',label:'Laughs',icon:'🤣',c:'#FDCB6E',g:[35,16]},
+];
+
+var TABS = [
+  {id:'trending',label:'🔥 Trending Now',endpoint:'/trending/all/week'},
+  {id:'top_rated',label:'⭐ Critic Picks',endpoint:'/movie/top_rated'},
+  {id:'popular',label:'📈 Most Popular',endpoint:'/movie/popular'},
+  {id:'now_playing',label:'🎬 In Theaters',endpoint:'/movie/now_playing'},
+  {id:'upcoming',label:'📅 Coming Soon',endpoint:'/movie/upcoming'},
+  {id:'tv_trending',label:'📺 TV Trending',endpoint:'/trending/tv/week'},
+  {id:'tv_top',label:'📺⭐ Top TV',endpoint:'/tv/top_rated'},
+];
+
+var KEY = '';
+try { KEY = localStorage.getItem('sf_key') || ''; } catch(e){}
+
+// User history
+var history = [];
+try { history = JSON.parse(localStorage.getItem('sf_history') || '[]'); } catch(e){ history=[]; }
+
+var S = {
+  movies:[], loading:false, error:null, page:1, totalPages:1,
+  genres:[], moods:[], query:'', tab:'trending',
+  selected:null, trailer:null, providers:[], mode:'tab',
+};
+
+// ─── API ────────────────────────────────────
+function api(path, params) {
+  var qs = 'api_key=' + encodeURIComponent(KEY) + '&language=en-US';
+  if (params) Object.keys(params).forEach(function(k){ qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); });
+  return fetch(TMDB + path + '?' + qs).then(function(r){
+    if (!r.ok) throw new Error('TMDB ' + r.status);
+    return r.json();
+  });
+}
+
+function heat(pop, vote) {
+  var p = Math.min(1, Math.max(0, Math.log10(Math.max(1, pop||1)) / 3.5));
+  var v = Math.min(1, Math.max(0, ((vote||5) - 4) / 6));
+  return Math.min(99, Math.max(15, Math.round((p*.6 + v*.4) * 99)));
+}
+
+function parse(m) {
+  return {
+    id:m.id, title:m.title||m.name||'', year:(m.release_date||m.first_air_date||'').slice(0,4),
+    gids:m.genre_ids||[], vote:m.vote_average||0, pop:m.popularity||0,
+    overview:m.overview||'', type:m.media_type||'movie',
+    poster:m.poster_path ? IMG+'/w342'+m.poster_path : null,
+    backdrop:m.backdrop_path ? IMG+'/w780'+m.backdrop_path : null,
+    heat:heat(m.popularity, m.vote_average),
+  };
+}
+
+async function load(page) {
+  page = page || 1;
+  S.loading = true; S.error = null; draw();
+  try {
+    var data;
+    if (S.mode === 'search' && S.query) {
+      data = await api('/search/multi', {query:S.query, page:page, include_adult:false});
+      data.results = (data.results||[]).filter(function(r){return r.media_type==='movie'||r.media_type==='tv'});
+    } else if (S.mode === 'genre') {
+      var ids = S.genres.map(function(s){var g=GENRES.find(function(x){return x.slug===s});return g?g.id:null}).filter(Boolean).join(',');
+      data = await api('/discover/movie', {with_genres:ids, sort_by:'popularity.desc', 'vote_count.gte':20, page:page});
+    } else if (S.mode === 'mood') {
+      var mg = []; S.moods.forEach(function(mid){var m=MOODS.find(function(x){return x.id===mid});if(m)m.g.forEach(function(g){if(mg.indexOf(g)<0)mg.push(g)})});
+      data = await api('/discover/movie', {with_genres:mg.join(','), sort_by:'popularity.desc', 'vote_count.gte':20, page:page});
+    } else {
+      var tab = TABS.find(function(t){return t.id===S.tab}) || TABS[0];
+      data = await api(tab.endpoint, {page:page});
+    }
+    var items = (data.results||[]).filter(function(m){return m.poster_path}).map(parse);
+    S.movies = page === 1 ? items : S.movies.concat(items);
+    S.page = page;
+    S.totalPages = Math.min(data.total_pages||1, 500);
+  } catch(e) {
+    S.error = e.message && e.message.indexOf('fetch') >= 0 ? 'Network blocked — download this file and open in your browser.' : e.message;
+  }
+  S.loading = false; draw();
+}
+
+async function openDetail(id) {
+  var m = S.movies.find(function(x){return x.id===id});
+  if (!m) return;
+  S.selected = m; S.trailer = null; S.providers = []; draw();
+  // Save to history
+  addHistory(m);
+  try {
+    var t = m.type === 'tv' ? 'tv' : 'movie';
+    var res = await Promise.all([api('/'+t+'/'+m.id+'/videos'), api('/'+t+'/'+m.id+'/watch/providers')]);
+    var vid = (res[0].results||[]).find(function(v){return v.type==='Trailer'&&v.site==='YouTube'}) || (res[0].results||[]).find(function(v){return v.site==='YouTube'});
+    S.trailer = vid ? vid.key : null;
+    var us = res[1].results ? res[1].results.US : null;
+    if (us) {
+      var all = (us.flatrate||[]).concat(us.ads||[]).concat(us.free||[]).concat(us.rent||[]).concat(us.buy||[]);
+      var seen = {};
+      S.providers = all.filter(function(p){if(seen[p.provider_id])return false;seen[p.provider_id]=true;return true}).slice(0,10).map(function(p){
+        return {name:p.provider_name, logo:IMG+'/w45'+p.logo_path};
+      });
+    }
+  } catch(e){}
+  draw();
+}
+
+function addHistory(m) {
+  history = history.filter(function(h){return h.id !== m.id});
+  history.unshift({id:m.id, title:m.title, poster:m.poster, year:m.year});
+  if (history.length > 30) history = history.slice(0, 30);
+  try { localStorage.setItem('sf_history', JSON.stringify(history)); } catch(e){}
+}
+
+function clearHistory() {
+  history = [];
+  try { localStorage.removeItem('sf_history'); } catch(e){}
+  draw();
+}
+
+// ─── RENDER ─────────────────────────────────
+function draw() {
+  var app = document.getElementById('app');
+
+  if (!KEY) {
+    app.innerHTML = '<div class="setup"><div style="font-size:56px;margin-bottom:16px">🎬</div><h1><span class="logo" style="font-size:38px">StreamFinder</span></h1><p>Every movie & TV show across every streaming platform.<br>800,000+ titles with real posters, trailers, and streaming info.</p><input id="ki" type="text" placeholder="Paste your free TMDB API key" autofocus><button onclick="connect()">Connect & Launch</button><p style="margin-top:20px;font-size:12px;color:#555">Free key → <a href="https://www.themoviedb.org/settings/api" target="_blank">themoviedb.org/settings/api</a><br><span style="font-size:11px;color:#444">Sign up → Settings → API → Request key (30 sec)</span></p></div>';
+    return;
+  }
+
+  // Genre chips
+  var gc = GENRES.map(function(g){
+    var on = S.genres.indexOf(g.slug) >= 0;
+    return '<div class="chip'+(on?' on':'')+'" onclick="tgGenre(\''+g.slug+'\')" style="'+(on?'background:'+g.c+'20;border-color:'+g.c+'44;color:'+g.c:'')+'">'+g.icon+' '+g.label+'</div>';
+  }).join('');
+
+  var mc = MOODS.map(function(m){
+    var on = S.moods.indexOf(m.id) >= 0;
+    return '<div class="chip'+(on?' on':'')+'" onclick="tgMood(\''+m.id+'\')" style="'+(on?'background:'+m.c+'20;border-color:'+m.c+'44;color:'+m.c:'')+'">'+m.icon+' '+m.label+'</div>';
+  }).join('');
+
+  var clear = (S.genres.length||S.moods.length||S.query) ? '<button onclick="clearAll()" style="padding:6px 12px;border-radius:8px;font-size:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#555;cursor:pointer;font-family:inherit;white-space:nowrap">✕ Clear</button>' : '';
+
+  var searchHtml = S.loading && S.movies.length===0 ? '<div class="spinner"></div>' : (S.query ? '<button class="sbtn" onclick="doSearch()">Search</button>' : '');
+
+  // Tabs
+  var tabsHtml = TABS.map(function(t){
+    return '<button class="tab'+(S.tab===t.id&&S.mode==='tab'?' on':'')+'" onclick="switchTab(\''+t.id+'\')">'+t.label+'</button>';
+  }).join('');
+
+  // History
+  var histHtml = '';
+  if (history.length > 0) {
+    var items = history.slice(0,15).map(function(h){
+      return '<div class="history-item" onclick="openDetail('+h.id+')">'+(h.poster?'<img src="'+h.poster+'" alt="" loading="lazy">':'<div style="width:60px;height:90px;background:#111;border-radius:8px"></div>')+'<p>'+h.title+'</p></div>';
+    }).join('');
+    histHtml = '<div class="history-bar"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h4>👁 Recently Viewed</h4><button onclick="clearHistory()" style="background:none;border:none;color:#444;font-size:10px;cursor:pointer;font-family:inherit">Clear</button></div><div class="history-scroll">'+items+'</div></div>';
+  }
+
+  // Movies grid
+  var gridHtml = '';
+  if (S.loading && S.movies.length === 0) {
+    gridHtml = '<div class="grid">' + Array.from({length:20}).map(function(_,i){return '<div class="shim" style="aspect-ratio:2/3;animation-delay:'+i*40+'ms"></div>'}).join('') + '</div>';
+  } else if (S.movies.length === 0 && !S.loading) {
+    gridHtml = '<div style="text-align:center;padding:60px 20px;animation:fadeIn .3s"><div style="font-size:48px;opacity:.25;margin-bottom:12px">🎭</div><p style="font-family:Zodiak,serif;font-size:22px;color:#333">No results</p></div>';
+  } else {
+    var cards = S.movies.map(function(m, i){
+      var g = GENRES.find(function(ge){return m.gids.indexOf(ge.id)>=0});
+      var hc = m.heat>80?'#FF6B6B':(m.heat>60?'#FFA502':'#999');
+      return '<div class="card" style="animation-delay:'+i*20+'ms" onclick="openDetail('+m.id+')"><div class="poster">'+(m.poster?'<img src="'+m.poster+'" alt="'+m.title+'" loading="lazy">':'')+'<div class="badge" style="top:6px;right:6px;color:'+hc+'">🔥'+m.heat+'</div><div class="badge" style="bottom:6px;left:6px;color:#F9D423">★'+m.vote.toFixed(1)+'</div></div><div class="info"><h3>'+m.title+'</h3><p>'+m.year+(g?' · '+g.label:'')+(m.type==='tv'?' · TV':'')+'</p></div></div>';
+    }).join('');
+    gridHtml = '<div class="grid">'+cards+'</div>';
+    if (S.page < S.totalPages && S.page < 30) {
+      gridHtml += '<button class="more" onclick="loadMore()">'+(S.loading?'Loading...':'Load More — Page '+(S.page+1))+'</button>';
+    }
+  }
+
+  var errHtml = S.error ? '<div style="padding:10px 16px;border-radius:10px;background:rgba(255,70,70,.08);border:1px solid rgba(255,70,70,.15);margin-bottom:14px"><p style="font-size:12px;color:#FF6B6B">⚠ '+S.error+'</p></div>' : '';
+
+  var modeLabel = S.mode==='search' ? 'Results for "'+S.query+'"' : S.mode==='genre' ? 'Genre filter' : S.mode==='mood' ? 'Mood filter' : (TABS.find(function(t){return t.id===S.tab})||{}).label||'';
+
+  app.innerHTML = '<header><div class="hdr">'
+    +'<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">'
+    +'<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span style="font-size:22px">🎬</span><span class="logo">StreamFinder</span></div>'
+    +'<div class="sbox"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.3">🔍</span><input id="si" value="'+S.query+'" placeholder="Search movies, shows, actors..." onkeydown="if(event.key===\'Enter\')doSearch()" oninput="S.query=this.value">'+searchHtml+'</div>'
+    +clear
+    +'<button onclick="disconnect()" style="padding:6px 12px;border-radius:8px;font-size:10px;background:rgba(30,200,130,.1);border:1px solid rgba(30,200,130,.25);color:#1DD1A1;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap">● TMDB Live</button>'
+    +'</div>'
+    +'<div class="chips" style="margin-bottom:3px">'+gc+'</div>'
+    +'<div class="chips">'+mc+'</div>'
+    +'</div></header>'
+    +'<main style="max-width:1300px;margin:0 auto;padding:16px 20px 60px">'
+    +histHtml
+    +'<div class="tabs">'+tabsHtml+'</div>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="font-size:12px;color:#444">'+S.movies.length+' titles · '+modeLabel+'</p></div>'
+    +errHtml+gridHtml
+    +'</main>'
+    +drawModal();
+}
+
+function drawModal() {
+  if (!S.selected) return '';
+  var m = S.selected;
+  var hc = m.heat>80?'#FF6B6B':'#888';
+
+  var trailer = S.trailer
+    ? '<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:18px 18px 0 0;overflow:hidden;background:#0a0a14"><iframe src="https://www.youtube.com/embed/'+S.trailer+'?autoplay=1&rel=0&modestbranding=1" allow="autoplay;encrypted-media" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:none"></iframe><button class="modal-close" onclick="closeModal()">✕</button></div>'
+    : '<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:18px 18px 0 0;overflow:hidden;background:#0a0a14">'+(m.backdrop?'<img src="'+m.backdrop+'" style="width:100%;height:100%;object-fit:cover">':'')+'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)"><div style="font-size:40px;opacity:.5">▶</div></div><button class="modal-close" onclick="closeModal()">✕</button></div>';
+
+  var gtags = m.gids.map(function(gid){var ge=GENRES.find(function(x){return x.id===gid});return ge?'<span class="gtag" style="background:'+ge.c+'15;color:'+ge.c+';border:1px solid '+ge.c+'25">'+ge.icon+' '+ge.label+'</span>':''}).join('');
+
+  var provHtml = S.providers.length ? '<p style="font-size:10px;color:#444;text-transform:uppercase;letter-spacing:2px;margin:16px 0 8px">Available On</p><div class="provider-row">'+S.providers.map(function(p){return '<div class="prov"><img src="'+p.logo+'" alt="" onerror="this.style.display=\'none\'"><span>'+p.name+'</span></div>'}).join('')+'</div>' : '';
+
+  return '<div class="overlay" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">'
+    +trailer
+    +'<div style="padding:22px 26px 30px">'
+    +'<h2 style="font-family:Zodiak,serif;font-size:28px;font-weight:700;line-height:1.2;margin-bottom:6px">'+m.title+'</h2>'
+    +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#888;margin-bottom:16px">'
+    +'<span>'+m.year+'</span><span style="color:#F9D423">★ '+m.vote.toFixed(1)+'</span>'
+    +'<span style="background:'+hc+'18;color:'+hc+';padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700">🔥 '+m.heat+'%</span>'
+    +(m.type==='tv'?'<span style="background:#48DBFB18;color:#48DBFB;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700">TV Series</span>':'')
+    +'</div>'
+    +'<p style="font-size:14px;line-height:1.75;color:#aaa;margin-bottom:18px;font-weight:300">'+m.overview+'</p>'
+    +'<div style="margin-bottom:12px">'+gtags+'</div>'
+    +provHtml
+    +'</div></div></div>';
+}
+
+// ─── ACTIONS ────────────────────────────────
+function connect(){var v=(document.getElementById('ki')||{}).value;if(v){KEY=v.trim();try{localStorage.setItem('sf_key',KEY)}catch(e){}load()}}
+function disconnect(){KEY='';try{localStorage.removeItem('sf_key')}catch(e){}S.movies=[];S.selected=null;draw()}
+function tgGenre(s){var i=S.genres.indexOf(s);if(i>=0)S.genres.splice(i,1);else S.genres.push(s);S.moods=[];S.mode=S.genres.length?'genre':'tab';S.query='';load()}
+function tgMood(id){var i=S.moods.indexOf(id);if(i>=0)S.moods.splice(i,1);else S.moods.push(id);S.genres=[];S.mode=S.moods.length?'mood':'tab';S.query='';load()}
+function switchTab(id){S.tab=id;S.mode='tab';S.genres=[];S.moods=[];S.query='';load()}
+function doSearch(){var el=document.getElementById('si');S.query=el?el.value:S.query;if(!S.query.trim())return;S.mode='search';S.genres=[];S.moods=[];load()}
+function clearAll(){S.genres=[];S.moods=[];S.query='';S.mode='tab';load()}
+function loadMore(){if(!S.loading)load(S.page+1)}
+function closeModal(){S.selected=null;S.trailer=null;S.providers=[];draw()}
+
+// ─── INIT ───────────────────────────────────
+if (KEY) load(); else draw();
+</script>
+</body>
+</html>
